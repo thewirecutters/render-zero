@@ -1,0 +1,8 @@
+repos:
+  - repo: local
+    hooks:
+      - id: gate-g05-quarantine-check
+        name: Gate G-05 Lexical Quarantine Check
+        entry: python3 scripts/quarantine_check.py
+        language: system
+        pass_filenames: false

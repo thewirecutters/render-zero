@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.vvp
+*.vcd
+*.fs
+*.json
+!flash_log.json
+*.elf
+*.hex
+.venv/

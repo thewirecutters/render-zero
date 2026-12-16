@@ -1,0 +1,21 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pytest Gates G-01, G-02, G-03 (RBNS, Compiler/VM, Clifford G3)
+        run: |
+          pip install pytest
+          PYTHONPATH=. pytest -v
+      - name: Gate G-04 Verilog RTL Simulation (Icarus Verilog)
+        run: |
+          sudo apt-get update && sudo apt-get install -y iverilog
+          iverilog -g2005 -o sim_build.vvp rtl/*.v sim/tb_top.v
+          vvp sim_build.vvp
+      - name: Gate G-05 Quarantine Check
+        run: python3 scripts/quarantine_check.py
