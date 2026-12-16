@@ -84,8 +84,8 @@ module rbns_alu_24trit (
     always @(*) begin
         msd_sign = 2'b00;
         for (k = 0; k < 24; k = k + 1) begin
-            if (final_sum[2*k + 1 : 2*k] != 2'b00)
-                msd_sign = final_sum[2*k + 1 : 2*k];
+            if (final_sum[2*k +: 2] != 2'b00)
+                msd_sign = final_sum[2*k +: 2];
         end
     end
 
