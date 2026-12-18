@@ -38,8 +38,9 @@ typedef enum {
 } watchdog_state_t;
 
 static uint16_t read_adc(uint8_t channel) {
-    // ATtiny25/45/85 ADMUX: REFS1|REFS0 selects the internal 2.56 V reference.
-    ADMUX = (1 << REFS1) | (1 << REFS0) | (channel & 0x0F);
+    // ATtiny25/45/85 ADMUX Table 17-3: REFS2:0=110 selects internal 2.56 V.
+    // REFS2=0, REFS1|REFS0=011 is reserved; 111 uses PB0/AREF and collides with SDA.
+    ADMUX = (1 << REFS2) | (1 << REFS1) | (channel & 0x0F);
     ADCSRA |= (1 << ADSC);
     while (ADCSRA & (1 << ADSC));
     return ADC;
