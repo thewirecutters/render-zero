@@ -95,7 +95,7 @@ def test_gate_g02_tern_compiler_pipeline_and_m0_vm():
 
 
 def test_gate_g02_astar_zero_cost_negation_rewrite():
-    """Verify A* optimizer rewrites `a - b` into NEG + ADD using 0.05 pJ wire-swap."""
+    """Verify A* optimizer rewrites `a - b` into NEG + ADD using wire-swap negation."""
     source = """
     field sub_opt {
         input: a = 1000
