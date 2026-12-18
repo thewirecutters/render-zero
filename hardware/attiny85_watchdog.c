@@ -16,10 +16,17 @@
 #define PIN_VCORE_ADC    PB3  // Pin 2: ADC3 - 1.2V Core Voltage Monitor
 #define PIN_TEMP_ADC     PB4  // Pin 3: ADC2 - Board NTC Thermistor (>85 C cutoff)
 
-// 10-bit ADC thresholds (Internal 2.56V reference):
-// 1.20V +/- 5% => [1.14V, 1.26V] => [456, 504] counts
+// The default window is 1.20 V +/- 5% measured against the nominal internal
+// 2.56 V, 10-bit ADC reference: [1.14/2.56*1023, 1.26/2.56*1023] = [456, 504].
+#ifndef WATCHDOG_CAL_VREF_2400MV
 #define ADC_VCORE_MIN    456
 #define ADC_VCORE_MAX    504
+#else
+// Optional board-calibrated profile: use only when the installed bandgap/divider
+// has been measured as 2.40 V. The corresponding 1.14/1.26 V window is 486/537.
+#define ADC_VCORE_MIN    486
+#define ADC_VCORE_MAX    537
+#endif
 #define ADC_TEMP_85C_MIN 128
 #define HB_TIMEOUT_TICKS 50   // 50 * 10 ms = 500 ms heartbeat timeout
 
@@ -31,7 +38,8 @@ typedef enum {
 } watchdog_state_t;
 
 static uint16_t read_adc(uint8_t channel) {
-    ADMUX = (1 << REFS2) | (1 << REFS1) | (channel & 0x0F);
+    // ATtiny25/45/85 ADMUX: REFS1|REFS0 selects the internal 2.56 V reference.
+    ADMUX = (1 << REFS1) | (1 << REFS0) | (channel & 0x0F);
     ADCSRA |= (1 << ADSC);
     while (ADCSRA & (1 << ADSC));
     return ADC;

@@ -1,20 +1,25 @@
 PROGRAM ?= render_zero
-BOARD   ?= tangnano9k
 
-ifeq ($(BOARD),tangnano20k)
-    DEVICE = GW2AR-LV18QN88C8/I7
-    FAMILY = GW2A-18C
-    CST    = tangnano20k.cst
-else
-    DEVICE = GW1NR-LV9QN88PC6/I5
-    FAMILY = GW1N-9C
-    CST    = tang_nano_9k.cst
-endif
+# Tang Nano 9K: Gowin GW1NR-LV9QN88PC6/I5, GW1N-9C family, 27 MHz.
+DEVICE ?= GW1NR-LV9QN88PC6/I5
+FAMILY ?= GW1N-9C
+CST    ?= tang_nano_9k.cst
+
+# Explicit implementation RTL only. Golden models and testbenches live under tb/.
+# -noalu keeps ordinary binary peripheral counters in LUTs; the standalone
+# ternary LUT is ALU-free with or without this option.
+SYNTH_RTL := \
+	../rtl/ternary_full_adder_lut.v \
+	../rtl/ternary_full_adder.v \
+	../rtl/rbns_alu_24trit.v \
+	../rtl/ga_multiply.v \
+	../rtl/trojan_trap_monitor.v \
+	../rtl/top.v
 
 all: $(PROGRAM).fs
 
-$(PROGRAM).json: ../rtl/*.v
-	yosys -q -p "synth_gowin -top top -json $(PROGRAM).json -family gw2a" ../rtl/*.v
+$(PROGRAM).json: $(SYNTH_RTL)
+	yosys -q -p "read_verilog -sv $(SYNTH_RTL); synth_gowin -noalu -top top -json $(PROGRAM).json"
 
 $(PROGRAM)_pnr.json: $(PROGRAM).json $(CST)
 	nextpnr-himbaechel -r --json $(PROGRAM).json --write $(PROGRAM)_pnr.json \
@@ -24,11 +29,11 @@ $(PROGRAM).fs: $(PROGRAM)_pnr.json
 	gowin_pack -d $(FAMILY) -o $(PROGRAM).fs $(PROGRAM)_pnr.json
 
 sim:
-	iverilog -g2005 -o sim_build.vvp ../rtl/*.v ../sim/tb_top.v
+	iverilog -g2012 -Wall -o sim_build.vvp $(SYNTH_RTL) ../sim/tb_top.v
 	vvp sim_build.vvp
 
 flash: $(PROGRAM).fs
 	sudo openFPGALoader --ftdi-serial $(SERIAL) $(PROGRAM).fs
 
 clean:
-	rm -f *.json *.fs *.vvp
+	rm -f *.json *.fs *.vvp sim_build.vvp
